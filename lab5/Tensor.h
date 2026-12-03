@@ -30,7 +30,7 @@ class Tensor {
             }
             return count;
         }
-
+//
         T data[elementCount()]{}; ///< Элементы тензора в одном массиве
 };
 
