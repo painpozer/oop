@@ -1,0 +1,14 @@
+1. компиляция библиотек и обджектов
+g++ -c Employee.cpp -o Employee.o
+g++ -c SalariedEmployee.cpp -o SalariedEmployee.o
+g++ -c Manager.cpp -o Manager.o
+g++ -c Developer.cpp -o Developer.o
+g++ -c TeamLead.cpp -o TeamLead.o
+
+ar rcs liblab4.a Employee.o SalariedEmployee.o Manager.o Developer.o TeamLead.o
+g++ -dynamiclib Employee.o SalariedEmployee.o Manager.o Developer.o TeamLead.o -o liblab4.dylib
+
+
+2. компиляция тестов
+g++ main.cpp liblab4.a -o test_static
+g++ main.cpp liblab4.dylib -o test_dynamic
