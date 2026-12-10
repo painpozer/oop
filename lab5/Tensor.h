@@ -24,6 +24,7 @@ class Tensor {
     static_assert(Rank >= 1, "Ранг тензора должен быть не меньше 1");
     static_assert(Dim > 0, "Размерность тензора должна быть больше 0");
 
+private:
     /**
      * @brief Вычисляет количество элементов тензора.
      * @return Размерность Dim в степени Rank
@@ -33,7 +34,11 @@ class Tensor {
     T data[elementCount()]{}; ///< Элементы тензора в одном массиве
     static size_t createdCount; ///< Число созданных объектов данного типа
 
-    /// @brief Возвращает позицию, когда все индексы обработаны.
+    /**
+     * @brief Возвращает позицию, когда все индексы обработаны.
+     * @param position Вычисленная позиция в массиве
+     * @return Позиция элемента в массиве
+     */
     static size_t linearIndex(size_t position);
 
     /**
@@ -58,6 +63,7 @@ public:
     Tensor(const Tensor& other);
 
     /// @brief Возвращает число созданных объектов данного типа тензора.
+    /// @return Значение статического счётчика
     static size_t getCreatedCount();
 
     /**
@@ -81,9 +87,11 @@ public:
     const T& operator()(Indices... indices) const;
 };
 
+/// @brief Начальное значение статического счётчика для данной инстанциации.
 template <typename T, int Rank, size_t Dim>
 size_t Tensor<T, Rank, Dim>::createdCount = 0;
 
+/// @details Вычисляет размер массива последовательным умножением на Dim.
 template <typename T, int Rank, size_t Dim>
 constexpr size_t Tensor<T, Rank, Dim>::elementCount() {
     size_t count = 1;
@@ -93,22 +101,26 @@ constexpr size_t Tensor<T, Rank, Dim>::elementCount() {
     return count;
 }
 
+/// @details Завершает рекурсию, когда осталась только вычисленная позиция.
 template <typename T, int Rank, size_t Dim>
 size_t Tensor<T, Rank, Dim>::linearIndex(size_t position) {
     return position;
 }
 
+/// @details Умножает накопленную позицию на Dim и прибавляет текущий индекс.
 template <typename T, int Rank, size_t Dim>
 template <typename... Rest>
 size_t Tensor<T, Rank, Dim>::linearIndex(size_t position, size_t index, Rest... rest) {
     return linearIndex(position * Dim + index, rest...);
 }
 
+/// @details Учитывает создание объекта. Массив обнуляется при инициализации поля.
 template <typename T, int Rank, size_t Dim>
 Tensor<T, Rank, Dim>::Tensor() {
     ++createdCount;
 }
 
+/// @details Копирует подряд все элементы массива. Вызов конструктора по умолчанию учитывает копию в счётчике.
 template <typename T, int Rank, size_t Dim>
 Tensor<T, Rank, Dim>::Tensor(const Tensor& other) : Tensor() {
     for (size_t i = 0; i < elementCount(); ++i) {
@@ -116,11 +128,13 @@ Tensor<T, Rank, Dim>::Tensor(const Tensor& other) : Tensor() {
     }
 }
 
+/// @details Читает статическое поле createdCount.
 template <typename T, int Rank, size_t Dim>
 size_t Tensor<T, Rank, Dim>::getCreatedCount() {
     return createdCount;
 }
 
+/// @details Проверяет количество индексов при компиляции. Рекурсивно переводит набор индексов в позицию в массиве.
 template <typename T, int Rank, size_t Dim>
 template <typename... Indices>
 T& Tensor<T, Rank, Dim>::operator()(Indices... indices) {
@@ -129,6 +143,7 @@ T& Tensor<T, Rank, Dim>::operator()(Indices... indices) {
     return data[linearIndex(0, indices...)];
 }
 
+/// @details Рекурсивно переводит набор индексов в позицию в массиве. Возвращает константную ссылку.
 template <typename T, int Rank, size_t Dim>
 template <typename... Indices>
 const T& Tensor<T, Rank, Dim>::operator()(Indices... indices) const {
@@ -136,6 +151,7 @@ const T& Tensor<T, Rank, Dim>::operator()(Indices... indices) const {
                   "Количество индексов должно совпадать с рангом тензора");
     return data[linearIndex(0, indices...)];
 }
+
 /**
  * @brief Частичная специализация тензора ранга 1.
  * @tparam T Тип элементов вектора
@@ -146,6 +162,7 @@ class Tensor<T, 1, Dim> {
     static_assert(is_arithmetic_v<T>, "Тип элементов должен быть арифметическим");
     static_assert(Dim > 0, "Размерность тензора должна быть больше 0");
 
+private:
     T data[Dim]{}; ///< Элементы вектора
     static size_t createdCount; ///< Число созданных векторов данного типа
 
@@ -160,6 +177,7 @@ public:
     Tensor(const Tensor& other);
 
     /// @brief Возвращает число созданных векторов данного типа.
+    /// @return Значение статического счётчика
     static size_t getCreatedCount();
 
     /**
@@ -177,14 +195,17 @@ public:
     const T& operator()(size_t index) const;
 };
 
+/// @brief Начальное значение статического счётчика для данной инстанциации.
 template <typename T, size_t Dim>
 size_t Tensor<T, 1, Dim>::createdCount = 0;
 
+/// @details Учитывает создание объекта. Массив обнуляется при инициализации поля.
 template <typename T, size_t Dim>
 Tensor<T, 1, Dim>::Tensor() {
     ++createdCount;
 }
 
+/// @details Копирует Dim элементов массива. Вызов конструктора по умолчанию учитывает копию в счётчике.
 template <typename T, size_t Dim>
 Tensor<T, 1, Dim>::Tensor(const Tensor& other) : Tensor() {
     for (size_t i = 0; i < Dim; ++i) {
@@ -192,19 +213,103 @@ Tensor<T, 1, Dim>::Tensor(const Tensor& other) : Tensor() {
     }
 }
 
+/// @details Читает статическое поле createdCount.
 template <typename T, size_t Dim>
 size_t Tensor<T, 1, Dim>::getCreatedCount() {
     return createdCount;
 }
 
+/// @details Использует индекс как позицию в массиве.
 template <typename T, size_t Dim>
 T& Tensor<T, 1, Dim>::operator()(size_t index) {
     return data[index];
 }
 
+/// @details Использует индекс как позицию в массиве. Возвращает константную ссылку.
 template <typename T, size_t Dim>
 const T& Tensor<T, 1, Dim>::operator()(size_t index) const {
     return data[index];
+}
+
+/**
+ * @brief Частичная специализация тензора ранга 2.
+ * @tparam T Тип элементов матрицы
+ * @tparam Dim Количество строк и столбцов матрицы
+ */
+template <typename T, size_t Dim>
+class Tensor<T, 2, Dim> {
+    static_assert(is_arithmetic_v<T>, "Тип элементов должен быть арифметическим");
+    static_assert(Dim > 0, "Размерность тензора должна быть больше 0");
+
+private:
+    T data[Dim * Dim]{}; ///< Элементы матрицы по строкам
+    static size_t createdCount; ///< Число созданных матриц данного типа
+
+public:
+    /// @brief Создаёт матрицу с нулевыми элементами.
+    Tensor();
+
+    /**
+     * @brief Создаёт копию матрицы.
+     * @param other Матрица, чьи элементы копируем
+     */
+    Tensor(const Tensor& other);
+
+    /// @brief Возвращает число созданных матриц данного типа.
+    /// @return Значение статического счётчика
+    static size_t getCreatedCount();
+
+    /**
+     * @brief Возвращает ссылку на элемент матрицы.
+     * @param row Индекс строки от 0 до Dim - 1
+     * @param column Индекс столбца от 0 до Dim - 1
+     * @return Ссылка на выбранный элемент
+     */
+    T& operator()(size_t row, size_t column);
+
+    /**
+     * @brief Читает элемент константной матрицы.
+     * @param row Индекс строки от 0 до Dim - 1
+     * @param column Индекс столбца от 0 до Dim - 1
+     * @return Константная ссылка на выбранный элемент
+     */
+    const T& operator()(size_t row, size_t column) const;
+};
+
+/// @brief Начальное значение статического счётчика для данной инстанциации.
+template <typename T, size_t Dim>
+size_t Tensor<T, 2, Dim>::createdCount = 0;
+
+/// @details Учитывает создание объекта. Массив обнуляется при инициализации поля.
+template <typename T, size_t Dim>
+Tensor<T, 2, Dim>::Tensor() {
+    ++createdCount;
+}
+
+/// @details Копирует Dim * Dim элементов массива. Вызов конструктора по умолчанию учитывает копию в счётчике.
+template <typename T, size_t Dim>
+Tensor<T, 2, Dim>::Tensor(const Tensor& other) : Tensor() {
+    for (size_t i = 0; i < Dim * Dim; ++i) {
+        data[i] = other.data[i];
+    }
+}
+
+/// @details Читает статическое поле createdCount.
+template <typename T, size_t Dim>
+size_t Tensor<T, 2, Dim>::getCreatedCount() {
+    return createdCount;
+}
+
+/// @details Вычисляет позицию по формуле row * Dim + column.
+template <typename T, size_t Dim>
+T& Tensor<T, 2, Dim>::operator()(size_t row, size_t column) {
+    return data[row * Dim + column];
+}
+
+/// @details Вычисляет позицию по формуле row * Dim + column. Возвращает константную ссылку.
+template <typename T, size_t Dim>
+const T& Tensor<T, 2, Dim>::operator()(size_t row, size_t column) const {
+    return data[row * Dim + column];
 }
 
 #endif // LAB5_TENSOR_H
