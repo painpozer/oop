@@ -431,7 +431,10 @@ istream& operator>>(istream& input, Tensor<T, Rank, Dim>& tensor) {
  * @return Ссылка на поток вывода
  */
 template <>
-ostream& operator<< <double, 2, 2>(ostream& output, const Tensor<double, 2, 2>& tensor);
+inline ostream& operator<< <double, 2, 2>(ostream& output, const Tensor<double, 2, 2>& tensor) {
+    output << tensor(0, 0) << ' ' << tensor(0, 1) << '\n';
+    return output << tensor(1, 0) << ' ' << tensor(1, 1);
+}
 
 /// @details Суммирует элементы с равными индексами на первых двух осях.
 template <typename T, int Rank, size_t Dim>
