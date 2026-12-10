@@ -136,5 +136,75 @@ const T& Tensor<T, Rank, Dim>::operator()(Indices... indices) const {
                   "Количество индексов должно совпадать с рангом тензора");
     return data[linearIndex(0, indices...)];
 }
+/**
+ * @brief Частичная специализация тензора ранга 1.
+ * @tparam T Тип элементов вектора
+ * @tparam Dim Количество элементов вектора
+ */
+template <typename T, size_t Dim>
+class Tensor<T, 1, Dim> {
+    static_assert(is_arithmetic_v<T>, "Тип элементов должен быть арифметическим");
+    static_assert(Dim > 0, "Размерность тензора должна быть больше 0");
+
+    T data[Dim]{}; ///< Элементы вектора
+    static size_t createdCount; ///< Число созданных векторов данного типа
+
+public:
+    /// @brief Создаёт вектор с нулевыми элементами.
+    Tensor();
+
+    /**
+     * @brief Создаёт копию вектора.
+     * @param other Вектор, чьи элементы копируем
+     */
+    Tensor(const Tensor& other);
+
+    /// @brief Возвращает число созданных векторов данного типа.
+    static size_t getCreatedCount();
+
+    /**
+     * @brief Возвращает ссылку на элемент вектора.
+     * @param index Индекс от 0 до Dim - 1
+     * @return Ссылка на выбранный элемент
+     */
+    T& operator()(size_t index);
+
+    /**
+     * @brief Читает элемент константного вектора.
+     * @param index Индекс от 0 до Dim - 1
+     * @return Константная ссылка на выбранный элемент
+     */
+    const T& operator()(size_t index) const;
+};
+
+template <typename T, size_t Dim>
+size_t Tensor<T, 1, Dim>::createdCount = 0;
+
+template <typename T, size_t Dim>
+Tensor<T, 1, Dim>::Tensor() {
+    ++createdCount;
+}
+
+template <typename T, size_t Dim>
+Tensor<T, 1, Dim>::Tensor(const Tensor& other) : Tensor() {
+    for (size_t i = 0; i < Dim; ++i) {
+        data[i] = other.data[i];
+    }
+}
+
+template <typename T, size_t Dim>
+size_t Tensor<T, 1, Dim>::getCreatedCount() {
+    return createdCount;
+}
+
+template <typename T, size_t Dim>
+T& Tensor<T, 1, Dim>::operator()(size_t index) {
+    return data[index];
+}
+
+template <typename T, size_t Dim>
+const T& Tensor<T, 1, Dim>::operator()(size_t index) const {
+    return data[index];
+}
 
 #endif // LAB5_TENSOR_H
