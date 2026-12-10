@@ -42,6 +42,18 @@ template <typename T, int Rank, size_t Dim>
 istream& operator>>(istream& input, Tensor<T, Rank, Dim>& tensor);
 
 /**
+ * @brief Сворачивает тензор по первым двум осям.
+ * @tparam T Тип элементов тензора
+ * @tparam Rank Ранг исходного тензора
+ * @tparam Dim Размерность тензора
+ * @param tensor Исходный тензор
+ * @pre Rank не меньше 2. Промежуточные суммы представимы в типе T.
+ * @return След матрицы при Rank = 2 или тензор ранга Rank - 2
+ */
+template <typename T, int Rank, size_t Dim>
+auto contract(const Tensor<T, Rank, Dim>& tensor);
+
+/**
  * @class Tensor
  * @brief Тензор с рангом и размерностью, заданными при компиляции.
  * @tparam T Тип элементов тензора
@@ -69,6 +81,10 @@ private:
 
     /// @brief Даёт оператору ввода доступ к элементам тензора.
     friend istream& operator>> <T, Rank, Dim>(istream& input, Tensor& tensor);
+
+    /// @brief Даёт функции свёртки доступ к массивам исходного тензора и результата.
+    template <typename U, int InputRank, size_t InputDim>
+    friend auto contract(const Tensor<U, InputRank, InputDim>& tensor);
 
     /**
      * @brief Возвращает позицию, когда все индексы обработаны.
@@ -208,6 +224,10 @@ private:
     /// @brief Даёт оператору ввода доступ к элементам тензора.
     friend istream& operator>> <T, 1, Dim>(istream& input, Tensor& tensor);
 
+    /// @brief Даёт функции свёртки доступ к массивам исходного тензора и результата.
+    template <typename U, int InputRank, size_t InputDim>
+    friend auto contract(const Tensor<U, InputRank, InputDim>& tensor);
+
 public:
     /// @brief Создаёт вектор с нулевыми элементами.
     Tensor();
@@ -292,6 +312,10 @@ private:
 
     /// @brief Даёт оператору ввода доступ к элементам тензора.
     friend istream& operator>> <T, 2, Dim>(istream& input, Tensor& tensor);
+
+    /// @brief Даёт функции свёртки доступ к массивам исходного тензора и результата.
+    template <typename U, int InputRank, size_t InputDim>
+    friend auto contract(const Tensor<U, InputRank, InputDim>& tensor);
 
 public:
     /// @brief Создаёт матрицу с нулевыми элементами.
@@ -408,5 +432,31 @@ istream& operator>>(istream& input, Tensor<T, Rank, Dim>& tensor) {
  */
 template <>
 ostream& operator<< <double, 2, 2>(ostream& output, const Tensor<double, 2, 2>& tensor);
+
+/// @details Суммирует элементы с равными индексами на первых двух осях.
+template <typename T, int Rank, size_t Dim>
+auto contract(const Tensor<T, Rank, Dim>& tensor) {
+    static_assert(Rank >= 2, "Для свёртки нужны как минимум две оси");
+
+    if constexpr (Rank == 2) {
+        T sum{};
+        for (size_t i = 0; i < Dim; ++i) {
+            sum += tensor(i, i);
+        }
+        return sum;
+    } else if constexpr (Rank > 2) {
+        Tensor<T, Rank - 2, Dim> result;
+        constexpr size_t blockSize = sizeof(result.data) / sizeof(T);
+
+        for (size_t i = 0; i < Dim; ++i) {
+            const size_t start = (i * Dim + i) * blockSize;
+            for (size_t position = 0; position < blockSize; ++position) {
+                result.data[position] += tensor.data[start + position];
+            }
+        }
+
+        return result;
+    }
+}
 
 #endif // LAB5_TENSOR_H
