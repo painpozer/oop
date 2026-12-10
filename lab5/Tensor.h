@@ -7,9 +7,39 @@
 #define LAB5_TENSOR_H
 
 #include <cstddef>
+#include <iostream>
+#include <limits>
 #include <type_traits>
 
 using namespace std;
+
+/// @brief Предварительное объявление шаблона класса Tensor.
+template <typename T, int Rank, size_t Dim>
+class Tensor;
+
+/**
+ * @brief Записывает элементы тензора в поток.
+ * @tparam T Тип элементов тензора
+ * @tparam Rank Ранг тензора
+ * @tparam Dim Размерность тензора
+ * @param output Поток вывода
+ * @param tensor Тензор для вывода
+ * @return Ссылка на поток вывода
+ */
+template <typename T, int Rank, size_t Dim>
+ostream& operator<<(ostream& output, const Tensor<T, Rank, Dim>& tensor);
+
+/**
+ * @brief Считывает элементы тензора из потока.
+ * @tparam T Тип элементов тензора
+ * @tparam Rank Ранг тензора
+ * @tparam Dim Размерность тензора
+ * @param input Поток ввода
+ * @param tensor Тензор для заполнения
+ * @return Ссылка на поток ввода
+ */
+template <typename T, int Rank, size_t Dim>
+istream& operator>>(istream& input, Tensor<T, Rank, Dim>& tensor);
 
 /**
  * @class Tensor
@@ -33,6 +63,12 @@ private:
 
     T data[elementCount()]{}; ///< Элементы тензора в одном массиве
     static size_t createdCount; ///< Число созданных объектов данного типа
+
+    /// @brief Даёт оператору вывода доступ к элементам тензора.
+    friend ostream& operator<< <T, Rank, Dim>(ostream& output, const Tensor& tensor);
+
+    /// @brief Даёт оператору ввода доступ к элементам тензора.
+    friend istream& operator>> <T, Rank, Dim>(istream& input, Tensor& tensor);
 
     /**
      * @brief Возвращает позицию, когда все индексы обработаны.
@@ -166,6 +202,12 @@ private:
     T data[Dim]{}; ///< Элементы вектора
     static size_t createdCount; ///< Число созданных векторов данного типа
 
+    /// @brief Даёт оператору вывода доступ к элементам тензора.
+    friend ostream& operator<< <T, 1, Dim>(ostream& output, const Tensor& tensor);
+
+    /// @brief Даёт оператору ввода доступ к элементам тензора.
+    friend istream& operator>> <T, 1, Dim>(istream& input, Tensor& tensor);
+
 public:
     /// @brief Создаёт вектор с нулевыми элементами.
     Tensor();
@@ -245,6 +287,12 @@ private:
     T data[Dim * Dim]{}; ///< Элементы матрицы по строкам
     static size_t createdCount; ///< Число созданных матриц данного типа
 
+    /// @brief Даёт оператору вывода доступ к элементам тензора.
+    friend ostream& operator<< <T, 2, Dim>(ostream& output, const Tensor& tensor);
+
+    /// @brief Даёт оператору ввода доступ к элементам тензора.
+    friend istream& operator>> <T, 2, Dim>(istream& input, Tensor& tensor);
+
 public:
     /// @brief Создаёт матрицу с нулевыми элементами.
     Tensor();
@@ -311,5 +359,54 @@ template <typename T, size_t Dim>
 const T& Tensor<T, 2, Dim>::operator()(size_t row, size_t column) const {
     return data[row * Dim + column];
 }
+
+/// @details Записывает элементы в порядке хранения, разделяя их пробелами.
+template <typename T, int Rank, size_t Dim>
+ostream& operator<<(ostream& output, const Tensor<T, Rank, Dim>& tensor) {
+    constexpr size_t count = sizeof(tensor.data) / sizeof(T);
+    output << +tensor.data[0];
+    for (size_t i = 1; i < count; ++i) {
+        output << ' ' << +tensor.data[i];
+    }
+    return output;
+}
+
+/// @details Сначала считывает значения во временный массив, затем заполняет тензор.
+template <typename T, int Rank, size_t Dim>
+istream& operator>>(istream& input, Tensor<T, Rank, Dim>& tensor) {
+    constexpr size_t count = sizeof(tensor.data) / sizeof(T);
+    using Value = decltype(+T{});
+    T values[count]{};
+
+    for (T& element : values) {
+        Value value{};
+        if (!(input >> value)) {
+            return input;
+        }
+
+        if constexpr (!is_same_v<T, Value>) {
+            if (value < numeric_limits<T>::lowest() || value > numeric_limits<T>::max()) {
+                input.setstate(ios::failbit);
+                return input;
+            }
+        }
+
+        element = static_cast<T>(value);
+    }
+
+    for (size_t i = 0; i < count; ++i) {
+        tensor.data[i] = values[i];
+    }
+    return input;
+}
+
+/**
+ * @brief Выводит матрицу double размером 2 × 2 в две строки.
+ * @param output Поток вывода
+ * @param tensor Матрица для вывода
+ * @return Ссылка на поток вывода
+ */
+template <>
+ostream& operator<< <double, 2, 2>(ostream& output, const Tensor<double, 2, 2>& tensor);
 
 #endif // LAB5_TENSOR_H
